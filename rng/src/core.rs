@@ -1,28 +1,65 @@
 use std::default::Default;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-#[derive(Clone, Copy, Debug)]
-pub struct Seed(u64);
-impl Seed {
-    fn from_time() -> Self {
-        Self(
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_nanos() as u64)
-                .unwrap_or(0x9E37_79B9_7F4A_7C15),
-        )
-    }
-    pub const fn val(self: Self) -> u64 {
-        self.0
-    }
-    pub fn new<T>(other: T) -> Self
-    where
-        u64: From<T>,
-    {
-        Self(u64::from(other))
+pub trait Mixu128 {
+    fn mix(entropy: u128) -> Self;
+}
+
+fn mix64(t: u128) -> u64 {
+    let mut x = (t as u64) ^ ((t >> 64) as u64);
+    x ^= x >> 30;
+    x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x ^= x >> 27;
+    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^= x >> 31;
+    x
+}
+
+macro_rules! impl_mix {
+    ($( $t:ty ),+ $(,)?) => {
+        $(
+            impl Mixu128 for $t {
+                fn mix(entropy: u128) -> Self {
+                    mix64(entropy) as $t
+                }
+            }
+        )+
+    };
+}
+impl_mix!(i8, u8, i16, u16, i32, u32, i64, u64, i128);
+
+impl Mixu128 for u128 {
+    fn mix(entropy: u128) -> Self {
+        entropy
     }
 }
-impl Default for Seed {
+
+#[derive(Clone, Copy, Debug)]
+pub struct Seed<T>(T);
+
+impl<T> Seed<T>
+where
+    T: Mixu128,
+{
+    fn from_time() -> Self {
+        Self(T::mix(
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0xa9cdedd0d9aa3b7c375aa31160d4f9b1),
+        ))
+    }
+    pub fn val(self: Self) -> T {
+        self.0
+    }
+    pub fn new(other: T) -> Self {
+        Self(other)
+    }
+}
+impl<T> Default for Seed<T>
+where
+    T: Mixu128,
+{
     fn default() -> Self {
         Self::from_time()
     }
@@ -54,7 +91,7 @@ pub trait RandomNumberGenerator: Sized {
 }
 
 pub trait SeedableRNG: Sized {
-    fn new(seed: Seed) -> Self;
+    fn new<T>(seed: Seed<T>) -> Self;
     fn from_time() -> Self {
         Self::new(Seed::from_time())
     }
