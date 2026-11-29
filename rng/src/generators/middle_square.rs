@@ -1,4 +1,4 @@
-use crate::core::{RandomNumberGenerator, SeedableRNG, StatefulRNG};
+use crate::core::{RandomNumberGenerator, Seed, SeedableRNG, StatefulRNG};
 
 const N_TARGET_DIGITS: usize = 14;
 const N_PRODUCT_DIGITS: usize = 2 * N_TARGET_DIGITS;
@@ -11,7 +11,7 @@ pub struct MiddleSquare {
 }
 
 impl SeedableRNG for MiddleSquare {
-    fn new(seed: crate::core::Seed) -> Self {
+    fn new(seed: Seed<u64>) -> Self {
         let value = (seed.val() - seed.val() % 2).max(2);
         Self { s: value }
     }
