@@ -6,6 +6,7 @@ pub struct Lehmer<const A: u64, const M: u64> {
 }
 
 impl<const A: u64, const M: u64> SeedableRNG for Lehmer<A, M> {
+    type SeedVal = u64;
     fn new(seed: Seed<u64>) -> Self {
         let s0 = seed.val() % M;
         Self { state: s0.max(1) }
