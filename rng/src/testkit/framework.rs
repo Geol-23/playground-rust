@@ -86,7 +86,7 @@ pub struct BenchmarkResult {
 
 pub fn run<R, B>(seeds: impl Iterator<Item = u64>) -> BenchmarkResult
 where
-    R: SeedableRNG,
+    R: SeedableRNG<u64>,
     B: Benchmark + RunBenchmark<R>,
 {
     let benchmark = B::default();

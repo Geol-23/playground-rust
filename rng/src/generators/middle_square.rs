@@ -10,8 +10,7 @@ pub struct MiddleSquare {
     s: u64,
 }
 
-impl SeedableRNG for MiddleSquare {
-    type SeedVal = u64;
+impl SeedableRNG<u64> for MiddleSquare {
     fn new(seed: Seed<u64>) -> Self {
         let value = (seed.val() - seed.val() % 2).max(2);
         Self { s: value }

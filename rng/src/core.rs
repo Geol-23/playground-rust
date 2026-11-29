@@ -90,12 +90,10 @@ pub trait RandomNumberGenerator: Sized {
     }
 }
 
-pub trait SeedableRNG: Sized {
-    type SeedVal: Mixu128;
-
-    fn new(seed: Seed<Self::SeedVal>) -> Self;
+pub trait SeedableRNG<S: Mixu128>: Sized {
+    fn new(seed: Seed<S>) -> Self;
     fn from_time() -> Self {
-        Self::new(Seed::<Self::SeedVal>::from_time())
+        Self::new(Seed::<S>::from_time())
     }
 }
 
