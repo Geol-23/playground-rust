@@ -27,7 +27,7 @@ impl<P: LcgParams> RandomNumberGenerator for Lcg<P> {
 
     fn next(self: &mut Self) -> Self::Bits {
         self.state = (P::A * self.state + P::C) % P::M;
-        self.state as u32
+        (self.state & P::MASK) as u32 >> P::SHIFT
     }
 }
 
@@ -60,15 +60,16 @@ macro_rules! make_lcg {
     ( $({ $($tt:tt)* }),+ $(,)? ) => {
         $(make_lcg!( $($tt)* );)+
     };
-    ( $name:ident/$pname:ident: ($m:expr, $a:expr, $c:expr, $mask:expr, $shift:expr) ) => {
-        struct $pname;
+    ( $name:ident/$pname:ident: ($m:expr, $a:expr, $c:expr, $rh:expr=>$rl:expr) ) => {
+        pub struct $pname;
         impl LcgParams for $pname {
             const M: u64 = { $m };
             const A: u64 = { $a };
             const C: u64 = { $c };
-            const MASK: u64 = { $mask };
-            const SHIFT: u32 = { $shift };
+            const MASK: u64 = { (1u64 << $rh + 1) - 1 };
+            const SHIFT: u32 = { $rl };
         }
+        #[deprecated(note="Example only. Do not use.")]
         pub type $name = Lcg<$pname>;
     };
     ( $name:ident/$pname:ident: ($m:expr, $a:expr, $c:expr) ) => {
@@ -80,10 +81,23 @@ macro_rules! make_lcg {
             const MASK: u64 = u64::MAX;
             const SHIFT: u32 = 0u32;
         }
+        #[deprecated(note="Example only. Do not use.")]
         pub type $name = Lcg<$pname>;
     };
 }
 
 make_lcg! {
-    {Ranqd1/Ranqd1Params: (2u64.pow(32), 1664525, 1013904223)},
+    // ZX81, ZX Spectrum: doesn't use a simple mask and shift
+    {Ranqd1/Ranqd1Params:           (2u64.pow(32), 1664525,     1013904223          )},
+    {Borland/BorlandParams:         (2u64.pow(31), 22695477,    1,          30=>16  )},
+    {LBorland/LBorlandParams:       (2u64.pow(31), 22695477,    1,          30=>0   )},
+    {Glibc/GlibcParams:             (2u64.pow(31), 1103515245,  12345,      30=>0   )},
+    {C17/C17Params:                 (2u64.pow(31), 1103515245,  12345,      30=>16  )},
+    // Virtual Pascal: doesn't use a simple mask and shift
+    {TurboPascal/TurboPascalParams: (2u64.pow(32), 134775813,   1                   )},
+    {Msvc/MsvcParams:               (2u64.pow(31), 214013,      2531011,    30=>16  )},
+    {VisualBasic/VisualBasicParams: (2u64.pow(24), 1140671485,  12820163            )},
+    // minstd_rand0: see lehmer.rs
+    {OpenVMS/OpenVMSParams:         (2u64.pow(32), 69069,       1                   )},
+    // Random0: doesn't use a simple mask and shift
 }
