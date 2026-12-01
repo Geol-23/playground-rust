@@ -5,6 +5,7 @@ const N_PRODUCT_DIGITS: usize = 2 * N_TARGET_DIGITS;
 const START: usize = N_PRODUCT_DIGITS / 4;
 const END: usize = N_PRODUCT_DIGITS - START;
 
+#[deprecated(note = "Example only. Do not use.")]
 #[derive(Debug, Clone, Copy)]
 pub struct MiddleSquare {
     s: u64,
