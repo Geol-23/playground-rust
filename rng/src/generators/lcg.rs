@@ -45,6 +45,20 @@ impl<P: LcgParams> SeedableRNG<u32> for Lcg<P> {
     }
 }
 
+impl<P: LcgParams> SeedableRNG<u64> for Lcg<P> {
+    fn new(seed: Seed<u64>) -> Self {
+        let () = Self::VALID;
+        let val = seed.val();
+        if !(0 <= val && (val as u64) < P::M) {
+            panic!("!(0 <= seed && seed < M)")
+        }
+        return Self {
+            state: val as u64,
+            _p: std::marker::PhantomData,
+        };
+    }
+}
+
 impl<P: LcgParams + Clone> StatefulRNG for Lcg<P> {
     fn state_eq(self: &Self, other: &Self) -> bool {
         self.state == other.state
@@ -61,6 +75,7 @@ macro_rules! make_lcg {
         $(make_lcg!( $($tt)* );)+
     };
     ( $name:ident/$pname:ident: ($m:expr, $a:expr, $c:expr, $rh:expr=>$rl:expr) ) => {
+        #[derive(Debug, Clone, Copy)]
         pub struct $pname;
         impl LcgParams for $pname {
             const M: u64 = { $m };
@@ -73,6 +88,7 @@ macro_rules! make_lcg {
         pub type $name = Lcg<$pname>;
     };
     ( $name:ident/$pname:ident: ($m:expr, $a:expr, $c:expr) ) => {
+        #[derive(Debug, Clone, Copy)]
         pub struct $pname;
         impl LcgParams for $pname {
             const M: u64 = { $m };
