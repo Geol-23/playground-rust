@@ -12,7 +12,7 @@ use rng::{
 };
 
 fn main() {
-    let mut res = make_suite!(
+    let res = make_suite!(
         benchmarks: [
             BenchmarkBias<100_000>,
             BenchmarkPeriod<1_000>,
@@ -29,4 +29,6 @@ fn main() {
             MiddleSquare,
         ],
     );
+
+    let _ = print_benchmark(&res["BenchmarkSpeed"], &[]);
 }
